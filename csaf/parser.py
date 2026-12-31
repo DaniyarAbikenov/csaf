@@ -144,26 +144,27 @@ class CSAFParser:
         return element
 
     def _process_branch(self, branch_element, element):
-        element = self._process_branch_element(branch_element, element)
+        # Work on a copy, so that values from one branch (such as its
+        # product_version) are not carried over to its sibling branches
+        element = self._process_branch_element(branch_element, dict(element))
         if "branches" in branch_element:
             for branch in branch_element["branches"]:
-                element = self._process_branch(branch, element)
+                branch_values = self._process_branch(branch, element)
                 if "product" in branch:
-                    element["product_id"] = branch["product"]["product_id"]
+                    branch_values["product_id"] = branch["product"]["product_id"]
                     product_version = self._get_product_version(branch["product"])
                     if product_version is not None:
-                        element["product_version"] = product_version
+                        branch_values["product_version"] = product_version
                     item = {}
-                    item["vendor"] = element.get("vendor", None)
-                    item["product"] = element.get("product_name", "Not defined")
-                    item["version"] = element.get("product_version", None)
+                    item["vendor"] = branch_values.get("vendor", None)
+                    item["product"] = branch_values.get("product_name", "Not defined")
+                    item["version"] = branch_values.get("product_version", None)
                     if item["version"] is None:
-                        item["version"] = element.get("product_version_range", None)
-                    item["family"] = element.get("product_family", "")
-                    id = element.get("product_id", None)
+                        item["version"] = branch_values.get("product_version_range", None)
+                    item["family"] = branch_values.get("product_family", "")
+                    id = branch_values.get("product_id", None)
                     if id is not None and id not in self.product:
                         self.product[id] = item
-                    # element = {}
         return element
 
     def _process_vulnerabilities(self):
